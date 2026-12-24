@@ -6,13 +6,6 @@
 
 
 /* =========================================================
-   GOOGLE FONTS
-   ========================================================= */
-
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&family=Philosopher:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap');
-
-
-/* =========================================================
    ROOT VARIABLES
    ========================================================= */
 
@@ -418,7 +411,7 @@ header nav ul li:last-child a:hover {
             rgba(255, 210, 227, 0.42),
             rgba(255, 255, 255, 0.08)
         ),
-        url("../img/serviceBackGround.jpg");
+        url("../images/serviceBackGround.webp");
 
     background-position:
         center center;
@@ -849,6 +842,7 @@ header nav ul li:last-child a:hover {
     padding: 40px 28px 28px;
 
     color: var(--white);
+    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
 }
 
 .service-number {
@@ -856,8 +850,7 @@ header nav ul li:last-child a:hover {
 
     margin-bottom: 7px;
 
-    color:
-        rgba(255, 255, 255, 0.7);
+    color: #ffffff;
 
     font-family: var(--font-heading);
 

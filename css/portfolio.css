@@ -4,11 +4,6 @@
    ========================================================= */
 
 /* =========================================================
-   GOOGLE FONTS
-   ========================================================= */
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&family=Philosopher:wght@400;700&family=Poppins:wght@300;400;500;600;700&display=swap');
-
-/* =========================================================
    ROOT VARIABLES
    ========================================================= */
 :root {
@@ -297,7 +292,7 @@ header.active .menuToggle::after {
         135deg,
         rgba(255, 210, 227, 0.38),
         rgba(255, 255, 255, 0.08)
-    ), url("../img/portfolioBackGround.jpeg");
+    ), url("../images/portfolioBackGround.webp");
     background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;

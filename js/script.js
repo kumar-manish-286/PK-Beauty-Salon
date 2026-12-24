@@ -25,6 +25,109 @@ document.addEventListener("DOMContentLoaded", () => {
         "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    const cookieConsent = document.querySelector("[data-cookie-consent]");
+    const cookieConsentKey = "pkBeautySalon.optionalTrackingConsent.v2";
+    let optionalTrackingLoaded = false;
+
+    function loadOptionalTracking() {
+        if (optionalTrackingLoaded) return;
+
+        optionalTrackingLoaded = true;
+
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () {
+            window.dataLayer.push(arguments);
+        };
+        window.gtag("js", new Date());
+        window.gtag("config", "G-4YZ80H3HL7");
+
+        const googleAnalyticsScript = document.createElement("script");
+        googleAnalyticsScript.async = true;
+        googleAnalyticsScript.src =
+            "https://www.googletagmanager.com/gtag/js?id=G-4YZ80H3HL7";
+        document.head.appendChild(googleAnalyticsScript);
+
+        const pixel = window.fbq || function () {
+            pixel.callMethod
+                ? pixel.callMethod.apply(pixel, arguments)
+                : pixel.queue.push(arguments);
+        };
+
+        pixel.queue = pixel.queue || [];
+        pixel.loaded = true;
+        pixel.version = "2.0";
+        pixel.push = pixel;
+        window.fbq = pixel;
+        window._fbq = pixel;
+        pixel("init", "1500572015614793");
+        pixel("track", "PageView");
+
+        const facebookScript = document.createElement("script");
+        facebookScript.async = true;
+        facebookScript.src = "https://connect.facebook.net/en_US/fbevents.js";
+        document.head.appendChild(facebookScript);
+
+        const clarity = window.clarity || function () {
+            (clarity.q = clarity.q || []).push(arguments);
+        };
+
+        window.clarity = clarity;
+
+        const clarityScript = document.createElement("script");
+        clarityScript.async = true;
+        clarityScript.src = "https://www.clarity.ms/tag/zmmgyjkw70";
+        document.head.appendChild(clarityScript);
+    }
+
+    if (cookieConsent) {
+        const acceptCookies = cookieConsent.querySelector(
+            "[data-cookie-consent-accept]"
+        );
+        const rejectCookies = cookieConsent.querySelector(
+            "[data-cookie-consent-reject]"
+        );
+        const cookieSettings = document.querySelector(
+            "[data-cookie-consent-settings]"
+        );
+
+        let consentChoice = null;
+
+        try {
+            consentChoice = window.localStorage.getItem(cookieConsentKey);
+        } catch (error) {
+            console.error("Unable to read tracking consent from local storage.", error);
+        }
+
+        if (consentChoice === "accepted") {
+            loadOptionalTracking();
+        } else if (consentChoice !== "rejected") {
+            cookieConsent.hidden = false;
+        }
+
+        function saveConsent(choice) {
+            try {
+                window.localStorage.setItem(cookieConsentKey, choice);
+            } catch (error) {
+                console.error("Unable to save tracking consent to local storage.", error);
+            }
+
+            cookieConsent.hidden = true;
+
+            if (choice === "accepted") {
+                loadOptionalTracking();
+            } else if (optionalTrackingLoaded) {
+                window.location.reload();
+            }
+        }
+
+        acceptCookies?.addEventListener("click", () => saveConsent("accepted"));
+        rejectCookies?.addEventListener("click", () => saveConsent("rejected"));
+        cookieSettings?.addEventListener("click", () => {
+            cookieConsent.hidden = false;
+            acceptCookies?.focus();
+        });
+    }
+
 
     /* =====================================================
        MOBILE MENU
@@ -351,11 +454,26 @@ function closeMenu() {
        ACTIVE NAVIGATION LINK
        ===================================================== */
 
-    const currentPage =
-        window.location.pathname
+    const siteRootPath =
+        new URL(
+            document.querySelector("base")?.href || "./",
+            window.location.href
+        ).pathname;
+
+    const routeName = (pathname) => {
+        const relativePath = pathname.startsWith(siteRootPath)
+            ? pathname.slice(siteRootPath.length)
+            : pathname;
+
+        return relativePath
             .split("/")
+            .filter(Boolean)
             .pop()
-            .toLowerCase() || "index.html";
+            ?.replace(/\.html$/i, "")
+            .toLowerCase() || "index";
+    };
+
+    const currentPage = routeName(window.location.pathname);
 
 
     navigationLinks.forEach((link) => {
@@ -372,17 +490,13 @@ function closeMenu() {
             return;
         }
 
-        const linkPage =
-            href.split("/")
-                .pop()
-                .split("?")[0]
-                .split("#")[0]
-                .toLowerCase();
+        const linkUrl = new URL(href, document.baseURI);
 
-        if (
-            linkPage === currentPage ||
-            (currentPage === "" && linkPage === "index.html")
-        ) {
+        if (linkUrl.origin !== window.location.origin) return;
+
+        const linkPage = routeName(linkUrl.pathname);
+
+        if (linkPage === currentPage) {
             link.classList.add("active");
         }
 
@@ -413,55 +527,65 @@ function closeMenu() {
        ===================================================== */
 
     if (!prefersReducedMotion) {
-        const parallaxImages = Array.from(images);
+        const parallaxImages = Array.from(images).filter(
+            (image) =>
+                !image.hasAttribute("data-no-parallax") &&
+                !image.closest("header")
+        );
         const parallaxBackgrounds = Array.from(
             document.querySelectorAll(".hero, .sectionFirst")
         );
+        const parallaxItems = [
+            ...parallaxImages.map((element) => ({
+                element,
+                speed: 0.08,
+                maxOffset: 24,
+                property: "--parallax-y"
+            })),
+            ...parallaxBackgrounds.map((element) => ({
+                element,
+                speed: 0.06,
+                maxOffset: 18,
+                property: "--background-parallax-y"
+            }))
+        ];
         let parallaxFrame = null;
+
+        function measureParallaxItems() {
+            const scrollY = window.scrollY;
+
+            parallaxItems.forEach((item) => {
+                const rect = item.element.getBoundingClientRect();
+                item.top = rect.top + scrollY;
+                item.height = rect.height;
+            });
+        }
 
         function updateImageParallax() {
             parallaxFrame = null;
 
-            const viewportCenter = window.innerHeight / 2;
+            const scrollY = window.scrollY;
+            const viewportBottom = scrollY + window.innerHeight;
+            const viewportCenter = scrollY + window.innerHeight / 2;
 
-            parallaxImages.forEach((image) => {
-                const imageRect = image.getBoundingClientRect();
-
+            parallaxItems.forEach((item) => {
                 if (
-                    imageRect.bottom < -imageRect.height ||
-                    imageRect.top > window.innerHeight + imageRect.height
+                    item.top + item.height < scrollY - item.height ||
+                    item.top > viewportBottom + item.height
                 ) {
                     return;
                 }
 
-                const imageCenter =
-                    imageRect.top + imageRect.height / 2;
-                const offset = (viewportCenter - imageCenter) * 0.08;
-
-                image.style.setProperty(
-                    "--parallax-y",
-                    `${Math.max(-24, Math.min(24, offset))}px`
+                const itemCenter = item.top + item.height / 2;
+                const offset = (viewportCenter - itemCenter) * item.speed;
+                const limitedOffset = Math.max(
+                    -item.maxOffset,
+                    Math.min(item.maxOffset, offset)
                 );
-            });
 
-            parallaxBackgrounds.forEach((section) => {
-                const sectionRect = section.getBoundingClientRect();
-
-                if (
-                    sectionRect.bottom < -sectionRect.height ||
-                    sectionRect.top > window.innerHeight + sectionRect.height
-                ) {
-                    return;
-                }
-
-                const sectionCenter =
-                    sectionRect.top + sectionRect.height / 2;
-                const offset =
-                    (viewportCenter - sectionCenter) * 0.06;
-
-                section.style.setProperty(
-                    "--background-parallax-y",
-                    `${Math.max(-18, Math.min(18, offset))}px`
+                item.element.style.setProperty(
+                    item.property,
+                    `${limitedOffset}px`
                 );
             });
         }
@@ -482,7 +606,24 @@ function closeMenu() {
             section.classList.add("parallax-background");
         });
 
+        measureParallaxItems();
         requestImageParallaxUpdate();
+
+        window.addEventListener(
+            "load",
+            () => {
+                measureParallaxItems();
+                requestImageParallaxUpdate();
+            },
+            { once: true }
+        );
+
+        if (document.fonts?.ready) {
+            document.fonts.ready.then(() => {
+                measureParallaxItems();
+                requestImageParallaxUpdate();
+            });
+        }
 
         window.addEventListener(
             "scroll",
@@ -492,7 +633,10 @@ function closeMenu() {
 
         window.addEventListener(
             "resize",
-            requestImageParallaxUpdate,
+            () => {
+                measureParallaxItems();
+                requestImageParallaxUpdate();
+            },
             { passive: true }
         );
     }
@@ -866,11 +1010,48 @@ function closeMenu() {
             "Back to top"
         );
 
-        backToTop.innerHTML = "↑";
+        backToTop.textContent = "↑";
 
         body.appendChild(backToTop);
 
     }
+
+    const floatingContactActions = document.createElement("div");
+    floatingContactActions.className = "floating-contact-actions";
+    floatingContactActions.setAttribute("role", "group");
+    floatingContactActions.setAttribute("aria-label", "Quick contact links");
+
+    [
+        {
+            href: "tel:+917355210895",
+            label: "Call PK Beauty Salon",
+            icon: "fa-solid fa-phone"
+        },
+        {
+            href: "https://wa.me/917355210895",
+            label: "Message PK Beauty Salon on WhatsApp",
+            icon: "fa-brands fa-whatsapp",
+            opensNewTab: true
+        }
+    ].forEach(({ href, label, icon, opensNewTab }) => {
+        const link = document.createElement("a");
+        link.href = href;
+        link.className = "floating-contact-action";
+        link.setAttribute("aria-label", label);
+
+        if (opensNewTab) {
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+        }
+
+        const iconElement = document.createElement("i");
+        iconElement.className = icon;
+        iconElement.setAttribute("aria-hidden", "true");
+        link.appendChild(iconElement);
+        floatingContactActions.appendChild(link);
+    });
+
+    body.appendChild(floatingContactActions);
 
 
     function updateBackToTop() {
@@ -1136,6 +1317,71 @@ function closeMenu() {
 
                 transform:
                     translateY(0);
+
+            }
+
+            .floating-contact-actions {
+
+                position: fixed;
+                right: 22px;
+                bottom: 82px;
+                z-index: 9998;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+
+            }
+
+
+            .floating-contact-action {
+
+                display: grid;
+                place-items: center;
+                width: 48px;
+                height: 48px;
+                border: 1px solid #d4ae45;
+                border-radius: 50%;
+                background: #111821;
+                color: #f3a6bd;
+                font-size: 20px;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, .32);
+                transition:
+                    transform .2s ease,
+                    background .2s ease,
+                    color .2s ease;
+
+            }
+
+
+            .floating-contact-action:hover {
+
+                transform: scale(1.06);
+                background: #8f1245;
+                color: #f3a6bd;
+
+            }
+
+
+            .floating-contact-action:focus-visible {
+
+                outline: 3px solid #f1bd45;
+                outline-offset: 3px;
+
+            }
+
+
+            @media (max-width: 600px) {
+
+                .floating-contact-actions {
+                    right: 15px;
+                    bottom: 75px;
+                }
+
+                .floating-contact-action {
+                    width: 46px;
+                    height: 46px;
+                    font-size: 19px;
+                }
 
             }
 
