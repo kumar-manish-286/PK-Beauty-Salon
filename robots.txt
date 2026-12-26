@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /*.html$
+Disallow: /index.html$
 
 Sitemap: https://pk-beauty-salon.vercel.app/sitemap.xml
